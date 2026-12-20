@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>Ooru Arena</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:#0b0f14;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+  .screen{position:fixed;inset:0;display:none;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto}
+  .screen.on{display:flex}
+  h1{margin:8px 0 0;font-size:30px;letter-spacing:.5px}
+  h2{margin:0;font-size:18px}
+  p.sub{margin:0;color:#8b98a8;font-size:14px;line-height:1.4}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid #2a3544;background:#121a24;color:#fff;font-size:16px;user-select:text;-webkit-user-select:text}
+  button{padding:14px 16px;border:0;border-radius:12px;font-size:16px;font-weight:600;color:#fff;background:#1f6feb}
+  button.alt{background:#222c3a}
+  button.go{background:#17a34a}
+  button:disabled{opacity:.45}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .card{background:#121a24;border:1px solid #1f2a38;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .code{font-size:40px;font-weight:800;letter-spacing:8px;text-align:center}
+  .plist{display:flex;flex-direction:column;gap:8px}
+  .pl{display:flex;align-items:center;gap:10px;font-size:16px}
+  .dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff3}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:12px;padding:5px 9px;border-radius:99px;background:#222c3a;color:#9fb0c4}
+  .chip.ok{background:#12351f;color:#5be08a}
+  .chip.bad{background:#3b1818;color:#ff8c8c}
+  canvas.mini{width:100%;max-width:240px;aspect-ratio:1;align-self:center;border-radius:12px}
+
+  #game{padding:0;background:#000;gap:0}
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #ov{position:absolute;inset:0;width:100%;height:100%}
+  .hud{position:absolute;pointer-events:none}
+  #hpbox{top:calc(env(safe-area-inset-top) + 10px);left:12px;width:46%}
+  #hpbar{height:14px;border-radius:8px;background:#0008;overflow:hidden;border:1px solid #fff4}
+  #hpfill{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#22c55e);transition:width .15s}
+  #hptxt{font-size:12px;margin-top:3px;text-shadow:0 1px 3px #000}
+  #mini{top:calc(env(safe-area-inset-top) + 10px);right:10px;width:104px;height:104px;border-radius:10px;border:1px solid #fff4}
+  #feed{top:calc(env(safe-area-inset-top) + 66px);left:12px;font-size:12px;text-shadow:0 1px 3px #000;display:flex;flex-direction:column;gap:3px;max-width:55%}
+  #toast{top:30%;left:0;right:0;text-align:center;font-size:18px;font-weight:700;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .2s}
+  #toast.on{opacity:1}
+  #zonew{top:22%;left:0;right:0;text-align:center;font-size:18px;font-weight:800;color:#ff5a4d;text-shadow:0 2px 6px #000;display:none}
+  #count{top:0;bottom:0;left:0;right:0;display:none;align-items:center;justify-content:center;font-size:96px;font-weight:900;text-shadow:0 4px 16px #000}
+  #vig{inset:0;box-shadow:inset 0 0 120px 40px rgba(255,0,0,.75);opacity:0;transition:opacity .35s}
+  #weapons{left:10px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+  .wb{width:92px;padding:9px 6px;font-size:13px;background:#000a;border:1px solid #fff3}
+  .wb.sel{background:#1f6feb;border-color:#fff}
+  #right{right:14px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:auto}
+  #fire{width:96px;height:96px;border-radius:50%;background:#ef4444;border:3px solid #fff;font-size:15px;font-weight:800}
+  #fire:active{background:#b91c1c}
+  #reload{width:64px;height:44px;padding:0;font-size:13px;background:#000a;border:1px solid #fff4}
+  #ammo{font-size:22px;font-weight:800;text-shadow:0 2px 4px #000}
+  #center{inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#000b;pointer-events:auto;padding:24px;text-align:center}
+  #center h2{font-size:30px}
+  #leave{top:calc(env(safe-area-inset-top) + 10px);left:50%;transform:translateX(-50%);pointer-events:auto;padding:6px 10px;font-size:12px;background:#000a;border:1px solid #fff3}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen on">
+  <h1>Ooru Arena</h1>
+  <p class="sub">Un ooru la, un friends oda, live camera la AR laser-tag.</p>
+  <div class="card">
+    <input id="name" placeholder="Un peru" maxlength="12" autocomplete="off">
+    <button id="btnCreate" class="go">Room create pannu</button>
+  </div>
+  <div class="card">
+    <input id="joinCode" placeholder="Room code (4 letters)" maxlength="4" autocapitalize="characters" autocomplete="off">
+    <button id="btnJoin">Join pannu</button>
+  </div>
+  <p class="sub">Camera + location permission kudukkanum. Tharkaappu: road la vandi varra idathula vilayaadaadha. Room la 1 aal mattum irundha Practice mode (dummy target) work aagum.</p>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen">
+  <h2>Room code</h2>
+  <div class="card">
+    <div id="roomCode" class="code">----</div>
+    <button id="btnShare" class="alt">Friends ku share pannu</button>
+  </div>
+  <div class="card">
+    <h2>Players</h2>
+    <div id="plist" class="plist"></div>
+    <p class="sub" id="colorHint"></p>
+  </div>
+  <div class="card">
+    <h2>Map zone</h2>
+    <div id="zoneInfo" class="sub">Zone set pannala</div>
+    <div id="zoneCtl" class="row" style="display:none">
+      <input id="zoneR" type="number" inputmode="numeric" value="150" min="30" max="2000">
+      <button id="btnZone" class="alt">Inga irundhu zone set</button>
+    </div>
+    <canvas id="lobbyMap" class="mini" width="240" height="240"></canvas>
+  </div>
+  <div id="chips" class="chips"></div>
+  <button id="btnStart" class="go" style="display:none">Game start pannu</button>
+  <p id="waitHost" class="sub" style="display:none">Host start pannura varaikkum wait pannu...</p>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div id="vig" class="hud"></div>
+  <div id="hpbox" class="hud"><div id="hpbar"><div id="hpfill"></div></div><div id="hptxt"></div></div>
+  <canvas id="mini" class="hud" width="208" height="208"></canvas>
+  <div id="feed" class="hud"></div>
+  <div id="toast" class="hud"></div>
+  <div id="zonew" class="hud"></div>
+  <div id="count" class="hud"></div>
+  <div id="weapons" class="hud"></div>
+  <div id="right" class="hud">
+    <div id="ammo"></div>
+    <button id="reload">Reload</button>
+    <button id="fire">FIRE</button>
+  </div>
+  <button id="leave" class="hud alt">Leave</button>
+  <div id="center" class="hud"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const S = {
+  ws: null, me: null, code: null, room: null, weapons: null, parts: null,
+  weapon: 'pistol', ammo: {}, reloading: false, lastShot: 0,
+  hp: 100, alive: true, pos: null, persons: [], aim: null, firing: false,
+  inGame: false, stream: null, landmarker: null, readyAt: 0, over: false,
+  cam: 'idle', gps: 'idle', model: 'idle', lastT: -1, wake: null,
+};
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const VISION = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); }
+let toastTimer;
+function toast(t, ms = 1200, color = '#fff') {
+  const el = $('toast'); el.textContent = t; el.style.color = color; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), ms);
+}
+const vib = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+// ---------- Sound ----------
+let actx;
+function tone(f, d, type = 'square', v = 0.15) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(v, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  } catch (e) {}
+}
+const sfx = {
+  shot: () => { tone(140, 0.12, 'sawtooth', 0.25); tone(70, 0.15, 'square', 0.2); },
+  hit: () => tone(900, 0.07),
+  head: () => { tone(1200, 0.08); setTimeout(() => tone(1600, 0.1), 70); },
+  hurt: () => tone(160, 0.3, 'sawtooth', 0.25),
+  reload: () => { tone(400, 0.05); setTimeout(() => tone(600, 0.05), 150); },
+};
+
+// ---------- Network ----------
+function connect(cb) {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  S.ws = ws;
+  ws.onopen = cb;
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+  ws.onclose = () => { if (S.code) { alert('Connection poyiduchu. Page refresh pannu.'); location.reload(); } };
+}
+const send = (type, d = {}) => S.ws && S.ws.readyState === 1 && S.ws.send(JSON.stringify({ type, ...d }));
+
+async function ensureMedia() {
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+    });
+    S.cam = 'ok';
+  } catch (e) {
+    S.cam = 'fail'; alert('Camera permission venum da. HTTPS la open pannu, permission allow pannu.'); return false;
+  }
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(
+      (p) => { S.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; S.gps = 'ok'; },
+      () => { S.gps = 'fail'; }, { enableHighAccuracy: true, maximumAge: 1000 });
+  } else S.gps = 'fail';
+  loadModel();
+  return true;
+}
+async function loadModel() {
+  S.model = 'loading';
+  try {
+    const mod = await import(VISION + '/vision_bundle.mjs');
+    const fileset = await mod.FilesetResolver.forVisionTasks(VISION + '/wasm');
+    const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: 'VIDEO', numPoses: 4 });
+    try { S.landmarker = await mod.PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
+    catch (e) { S.landmarker = await mod.PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+    S.model = 'ok';
+  } catch (e) { console.error(e); S.model = 'fail'; }
+}
+
+setInterval(() => { if (S.pos && S.code) send('pos', { lat: S.pos.lat, lng: S.pos.lng }); }, 2000);
+
+function onMsg(m) {
+  switch (m.type) {
+    case 'joined':
+      S.me = { id: m.id, color: m.color, name: m.name }; S.code = m.code; S.weapons = m.weapons; S.parts = m.parts;
+      buildWeaponButtons(); show('lobby'); break;
+    case 'room': onRoom(m.room); break;
+    case 'hit': onHit(m); break;
+    case 'zone': onZone(m); break;
+    case 'error': alert(m.msg); break;
+  }
+}
+
+function onRoom(r) {
+  S.room = r;
+  const mine = r.players.find((p) => p.id === S.me.id);
+  if (mine) { S.hp = mine.hp; S.alive = mine.alive; }
+  if (r.state === 'playing' && !S.inGame) startGame(r);
+  else if (r.state === 'ended' && S.inGame && !S.over) endGame(r);
+  else if (r.state === 'lobby' && S.inGame) backToLobby();
+  if (S.inGame) updateHud(); else renderLobby();
+}
+
+// ---------- Lobby ----------
+function renderLobby() {
+  const r = S.room; if (!r) return;
+  $('roomCode').textContent = r.code;
+  $('plist').innerHTML = r.players.map((p) =>
+    `<div class="pl"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${p.id === r.hostId ? ' 👑' : ''}${p.id === S.me.id ? ' (nee)' : ''}</div>`).join('');
+  $('colorHint').innerHTML = `Un color: <b style="color:${S.me.color}">■</b> Indha color shirt / band / thuni ah mela mattikko. Appo thaan unnai friends phone identify pannum.`;
+  const isHost = r.hostId === S.me.id;
+  $('zoneCtl').style.display = isHost ? 'flex' : 'none';
+  $('btnStart').style.display = isHost ? 'block' : 'none';
+  $('waitHost').style.display = isHost ? 'none' : 'block';
+  $('zoneInfo').textContent = r.zone ? `Zone set: radius ${r.zone.r} m` : 'Zone set pannala (zone illama vilayaadalaam)';
+  drawMini($('lobbyMap'), r);
+  renderChips();
+}
+function renderChips() {
+  const c = (label, st) => `<span class="chip ${st === 'ok' ? 'ok' : st === 'fail' ? 'bad' : ''}">${label} ${st === 'ok' ? '✓' : st === 'fail' ? '✗' : '…'}</span>`;
+  $('chips').innerHTML = c('Camera', S.cam) + c('Pose model', S.model === 'loading' ? 'idle' : S.model) + c('GPS', S.gps);
+}
+setInterval(() => { if (!S.inGame && $('lobby').classList.contains('on')) renderChips(); }, 700);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('btnCreate').onclick = async () => {
+  const name = $('name').value.trim() || 'Player';
+  if (!(await ensureMedia())) return;
+  connect(() => send('create', { name }));
+};
+$('btnJoin').onclick = async () => {
+  const name = $('name').value.trim() || 'Player';
+  const room = $('joinCode').value.trim().toUpperCase();
+  if (room.length !== 4) return alert('4 letter code podu da');
+  if (!(await ensureMedia())) return;
+  connect(() => send('join', { name, room }));
+};
+$('btnShare').onclick = async () => {
+  const url = location.origin + '/?room=' + S.code;
+  const text = `Ooru Arena la join pannu! Room code: ${S.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Ooru Arena', text, url }); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copy aachu'); alert('Link copy aachu'); } catch (e) { prompt('Copy pannu', url); } }
+};
+$('btnZone').onclick = () => {
+  if (!S.pos) return alert('GPS innum kedaikkala. Konjam wait pannu, location allow pannu.');
+  send('setZone', { lat: S.pos.lat, lng: S.pos.lng, r: Number($('zoneR').value) || 150 });
+};
+$('btnStart').onclick = () => {
+  if (S.model !== 'ok') { if (!confirm('Pose model innum load aagala. Appadiyae start pannattuma?')) return; }
+  tone(300, 0.05); send('start');
+};
+const qp = new URLSearchParams(location.search).get('room');
+if (qp) $('joinCode').value = qp.toUpperCase().slice(0, 4);
+
+// ---------- Game ----------
+function buildWeaponButtons() {
+  $('weapons').innerHTML = '';
+  for (const [k, w] of Object.entries(S.weapons)) {
+    const b = document.createElement('button');
+    b.className = 'wb'; b.id = 'wb-' + k; b.textContent = w.label;
+    b.onclick = () => { S.weapon = k; S.reloading = false; updateHud(); };
+    $('weapons').appendChild(b);
+  }
+}
+function resetAmmo() { S.ammo = {}; for (const [k, w] of Object.entries(S.weapons)) S.ammo[k] = w.mag; S.reloading = false; }
+
+async function startGame(r) {
+  S.inGame = true; S.over = false; S.persons = []; S.aim = null; S.lastT = -1;
+  S.readyAt = performance.now() + Math.max(0, r.startAt - r.now);
+  S.weapon = 'pistol'; resetAmmo(); $('feed').innerHTML = '';
+  $('center').style.display = 'none';
+  show('game');
+  const v = $('cam'); v.srcObject = S.stream; try { await v.play(); } catch (e) {}
+  try { if (navigator.wakeLock) S.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  sizeCanvas(); requestAnimationFrame(loop);
+}
+function backToLobby() {
+  S.inGame = false; S.over = false; S.persons = [];
+  try { S.wake && S.wake.release(); } catch (e) {}
+  show('lobby'); renderLobby();
+}
+function endGame(r) {
+  S.over = true;
+  const w = r.players.find((p) => p.id === r.winner);
+  const rows = [...r.players].sort((a, b) => b.kills - a.kills).map((p) =>
+    `<div class="pl"><span class="dot" style="background:${p.color}"></span>${esc(p.name)} — ${p.kills} kills</div>`).join('');
+  const isHost = r.hostId === S.me.id;
+  const c = $('center'); c.style.display = 'flex';
+  c.innerHTML = `<h2>${w ? (w.id === S.me.id ? '🏆 Nee jeichuta!' : '🏆 ' + esc(w.name) + ' jeichaan') : 'Draw'}</h2>
+    <div class="plist">${rows}</div>
+    ${isHost ? '<button id="btnAgain" class="go">Marubadi vilayaadu</button>' : '<p class="sub">Host marubadi start pannuvaan...</p>'}
+    <button id="btnExit" class="alt">Veliya po</button>`;
+  if (isHost) $('btnAgain').onclick = () => send('restart');
+  $('btnExit').onclick = () => location.reload();
+}
+$('leave').onclick = () => { if (confirm('Game la irundhu veliya poganuma?')) location.reload(); };
+
+function sizeCanvas() { const c = $('ov'); c.width = innerWidth; c.height = innerHeight; }
+addEventListener('resize', () => { if (S.inGame) sizeCanvas(); });
+
+// ----- Pose -> hit zones -----
+function hexHue(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  return rgb2hsv(r, g, b).h;
+}
+function rgb2hsv(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0;
+  if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return { h, s: mx ? d / mx : 0, v: mx };
+}
+const hueDiff = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+const sc2 = document.createElement('canvas'); sc2.width = sc2.height = 8;
+const sctx = sc2.getContext('2d', { willReadFrequently: true });
+function sampleColor(v, cx, cy, size) {
+  try {
+    sctx.drawImage(v, cx - size / 2, cy - size / 2, size, size, 0, 0, 8, 8);
+    const d = sctx.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4; return rgb2hsv(r / n / 255, g / n / 255, b / n / 255);
+  } catch (e) { return null; }
+}
+function opponents() {
+  const r = S.room; if (!r) return [];
+  if (r.players.length === 1) return [{ id: 'dummy', name: 'Dummy', color: '#ffffff' }];
+  return r.players.filter((p) => p.id !== S.me.id && p.alive);
+}
+function identify(hsv) {
+  const o = opponents(); if (!o.length) return null;
+  if (o.length === 1) return o[0];
+  if (!hsv || hsv.s < 0.28 || hsv.v < 0.18) return null;
+  let best = null, bd = 999;
+  for (const p of o) { const d = hueDiff(hsv.h, hexHue(p.color)); if (d < bd) { bd = d; best = p; } }
+  return bd < 40 ? best : null;
+}
+const dist2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function buildPerson(lms, v, cw, ch) {
+  const vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(cw / vw, ch / vh);
+  const ox = (cw - vw * sc) / 2, oy = (ch - vh * sc) / 2;
+  const P = lms.map((l) => ({ x: l.x * vw * sc + ox, y: l.y * vh * sc + oy, v: l.visibility == null ? 1 : l.visibility }));
+  const shW = Math.max(dist2(P[11], P[12]), 1);
+  let head, hr;
+  if (P[7].v > 0.4 && P[8].v > 0.4) { head = { x: (P[7].x + P[8].x) / 2, y: (P[7].y + P[8].y) / 2 }; hr = Math.max(dist2(P[7], P[8]) * 0.75, shW * 0.3); }
+  else { head = { x: P[0].x, y: P[0].y }; hr = shW * 0.35; }
+  hr = Math.max(hr, 10);
+  const torso = [P[11], P[12], P[24], P[23]];
+  const limbs = [[11, 13, 'arm'], [13, 15, 'arm'], [12, 14, 'arm'], [14, 16, 'arm'], [23, 25, 'leg'], [25, 27, 'leg'], [24, 26, 'leg'], [26, 28, 'leg']]
+    .filter(([a, b]) => P[a].v > 0.3 && P[b].v > 0.3);
+  // distance estimate: shoulder width ~0.40 m, focal ~0.75 * long side of frame
+  const shVideoPx = shW / sc, f = 0.75 * Math.max(vw, vh);
+  const dist = shVideoPx > 4 ? (0.4 * f) / shVideoPx : 999;
+  // identify by torso colour
+  const cx = ((lms[11].x + lms[12].x + lms[23].x + lms[24].x) / 4) * vw;
+  const cy = ((lms[11].y + lms[12].y + lms[23].y + lms[24].y) / 4) * vh;
+  const hsv = sampleColor(v, cx, cy, Math.max(6, shVideoPx * 0.25));
+  const who = identify(hsv);
+  return { P, shW, head, hr, torso, limbs, dist, who, pid: who ? who.id : null };
+}
+function inPoly(poly, x, y) {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) c = !c;
+  }
+  return c;
+}
+function segDist(x, y, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((x - a.x) * dx + (y - a.y) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy));
+}
+function testHit(p, x, y) {
+  const tol = 6;
+  if (Math.hypot(x - p.head.x, y - p.head.y) <= p.hr + tol) return 'head';
+  if (inPoly(p.torso, x, y)) return 'body';
+  const th = Math.max(p.shW * 0.16, 9) + tol / 2;
+  for (const [a, b, part] of p.limbs) if (segDist(x, y, p.P[a], p.P[b]) <= th) return part;
+  return null;
+}
+
+function loop() {
+  if (!S.inGame) return;
+  requestAnimationFrame(loop);
+  const v = $('cam'), cw = innerWidth, ch = innerHeight;
+  if (S.landmarker && v.readyState >= 2 && v.videoWidth && v.currentTime !== S.lastT) {
+    S.lastT = v.currentTime;
+    try {
+      const res = S.landmarker.detectForVideo(v, performance.now());
+      S.persons = res.landmarks.filter((l) => l.length >= 29).map((l) => buildPerson(l, v, cw, ch));
+    } catch (e) { S.persons = []; }
+  }
+  // aim
+  S.aim = null;
+  const cx = cw / 2, cy = ch / 2;
+  for (const p of [...S.persons].sort((a, b) => b.shW - a.shW)) {
+    const part = testHit(p, cx, cy);
+    if (part) { S.aim = { person: p, part, pid: p.pid, dist: p.dist }; break; }
+  }
+  draw(cw, ch);
+  const cd = Math.ceil((S.readyAt - performance.now()) / 1000);
+  const cEl = $('count');
+  if (cd > 0) { cEl.style.display = 'flex'; cEl.textContent = cd; } else if (cEl.style.display !== 'none') { cEl.style.display = 'none'; toast('GO!', 800, '#5be08a'); }
+  if (S.firing && S.weapons[S.weapon].auto) tryFire();
+}
+
+function draw(cw, ch) {
+  const c = $('ov').getContext('2d'); c.clearRect(0, 0, cw, ch);
+  for (const p of S.persons) {
+    const col = p.who && p.who.color && p.who.id !== 'dummy' ? p.who.color : '#ffffff';
+    c.lineWidth = 2; c.strokeStyle = col; c.fillStyle = col + '33'; c.globalAlpha = 0.85;
+    c.beginPath(); c.arc(p.head.x, p.head.y, p.hr, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); p.torso.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.closePath(); c.fill(); c.stroke();
+    c.lineWidth = Math.max(p.shW * 0.28, 8); c.lineCap = 'round'; c.strokeStyle = col + '55';
+    for (const [a, b] of p.limbs) { c.beginPath(); c.moveTo(p.P[a].x, p.P[a].y); c.lineTo(p.P[b].x, p.P[b].y); c.stroke(); }
+    c.globalAlpha = 1; c.fillStyle = '#fff'; c.font = '700 13px system-ui'; c.textAlign = 'center';
+    c.shadowColor = '#000'; c.shadowBlur = 4;
+    c.fillText((p.who ? p.who.name : '?') + '  ' + (p.dist < 900 ? Math.round(p.dist) + 'm' : ''), p.head.x, p.head.y - p.hr - 8);
+    c.shadowBlur = 0;
+  }
+  // crosshair
+  const x = cw / 2, y = ch / 2, hot = !!S.aim;
+  c.strokeStyle = hot ? '#ff3b30' : '#ffffffcc'; c.lineWidth = 2; c.lineCap = 'butt';
+  c.beginPath(); c.arc(x, y, 16, 0, 7); c.stroke();
+  c.beginPath(); c.moveTo(x - 26, y); c.lineTo(x - 8, y); c.moveTo(x + 8, y); c.lineTo(x + 26, y);
+  c.moveTo(x, y - 26); c.lineTo(x, y - 8); c.moveTo(x, y + 8); c.lineTo(x, y + 26); c.stroke();
+  if (hot) { c.fillStyle = '#ff3b30'; c.font = '700 13px system-ui'; c.textAlign = 'center'; c.fillText(S.aim.part.toUpperCase(), x, y + 46); }
+}
+
+// ----- Shooting -----
+function tryFire() {
+  if (!S.inGame || S.over || !S.alive) return;
+  const w = S.weapons[S.weapon], now = performance.now();
+  if (now < S.readyAt || S.reloading) return;
+  if (now - S.lastShot < w.cooldown) return;
+  if (S.ammo[S.weapon] <= 0) { reload(); return; }
+  S.lastShot = now; S.ammo[S.weapon]--;
+  sfx.shot(); vib(20);
+  const a = S.aim;
+  if (a) {
+    if (!a.pid) toast('Yaar nu theriyala - color match aagala', 1000);
+    else if (a.dist > w.maxRange) toast(`Romba dhooram (${Math.round(a.dist)}m)`, 1000);
+    else send('hit', { target: a.pid, part: a.part, weapon: S.weapon, dist: Math.round(a.dist) });
+  }
+  updateHud();
+  if (S.ammo[S.weapon] <= 0) reload();
+}
+function reload() {
+  const w = S.weapons[S.weapon];
+  if (S.reloading || S.ammo[S.weapon] === w.mag) return;
+  S.reloading = true; sfx.reload(); updateHud();
+  const k = S.weapon;
+  setTimeout(() => { S.ammo[k] = w.mag; if (S.weapon === k) S.reloading = false; if (S.inGame) updateHud(); }, w.reload);
+}
+const fire = $('fire');
+fire.addEventListener('pointerdown', (e) => { e.preventDefault(); S.firing = true; tryFire(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => fire.addEventListener(ev, () => (S.firing = false)));
+$('reload').onclick = reload;
+
+// ----- Events from server -----
+function onHit(m) {
+  if (!S.inGame) return;
+  const partTxt = m.part === 'head' ? 'HEADSHOT' : m.part.toUpperCase();
+  feed(`${esc(m.fromName)} → ${esc(m.toName)} (${partTxt} -${m.dmg})${m.killed ? ' ☠' : ''}`);
+  if (m.from === S.me.id) {
+    m.part === 'head' ? sfx.head() : sfx.hit(); vib(m.killed ? [40, 30, 40] : 30);
+    toast(`${partTxt} -${m.dmg}${m.killed ? '  ELIMINATED' : ''}`, 900, m.part === 'head' ? '#ffd60a' : '#fff');
+  }
+  if (m.to === S.me.id) {
+    S.hp = m.hp; sfx.hurt(); vib([80, 40, 80]);
+    const v = $('vig'); v.style.opacity = 1; setTimeout(() => (v.style.opacity = 0), 250);
+    updateHud();
+  }
+}
+function onZone(m) {
+  const z = $('zonew');
+  if (!m.out) { z.style.display = 'none'; return; }
+  z.style.display = 'block';
+  const left = m.grace - m.secs;
+  z.textContent = left > 0 ? `⚠ Zone ku veliya! ${m.over}m. ${left}s la thirumbi vaa` : `⚠ Zone damage! ${m.over}m veliya`;
+  if (left <= 0) vib(60);
+}
+function feed(html) {
+  const el = document.createElement('div'); el.innerHTML = html; $('feed').appendChild(el);
+  while ($('feed').children.length > 4) $('feed').firstChild.remove();
+  setTimeout(() => el.remove(), 5000);
+}
+
+function updateHud() {
+  const hp = Math.max(0, S.hp);
+  $('hpfill').style.width = hp + '%';
+  const mine = S.room && S.room.players.find((p) => p.id === S.me.id);
+  $('hptxt').textContent = `HP ${hp}   Kills ${mine ? mine.kills : 0}`;
+  const w = S.weapons[S.weapon];
+  $('ammo').textContent = S.reloading ? 'Reloading...' : `${S.ammo[S.weapon]} / ${w.mag}`;
+  for (const k of Object.keys(S.weapons)) $('wb-' + k).classList.toggle('sel', k === S.weapon);
+  if (S.room) drawMini($('mini'), S.room);
+  const c = $('center');
+  if (!S.alive && !S.over) {
+    c.style.display = 'flex';
+    c.innerHTML = '<h2>☠ Nee eliminate aayita</h2><p class="sub">Matha friends mudiyara varaikkum paaru. Game mudinjathum result varum.</p>';
+  }
+}
+
+// ----- Minimap (zone + players) -----
+function drawMini(cv, room) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.clearRect(0, 0, W, H); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, W, H);
+  const z = room.zone;
+  if (!z) { c.fillStyle = '#9ab'; c.font = `${W / 14}px sans-serif`; c.textAlign = 'center'; c.fillText('Zone illa', W / 2, H / 2); return; }
+  const R = W * 0.42, k = R / z.r;
+  c.strokeStyle = '#3ddc84'; c.lineWidth = 2; c.beginPath(); c.arc(W / 2, H / 2, R, 0, 7); c.stroke();
+  c.fillStyle = 'rgba(61,220,132,.08)'; c.fill();
+  for (const p of room.players) {
+    if (p.lat == null) continue;
+    const dx = (p.lng - z.lng) * 111320 * Math.cos((z.lat * Math.PI) / 180), dy = (p.lat - z.lat) * 110540;
+    const x = W / 2 + Math.max(-W / 2 + 6, Math.min(W / 2 - 6, dx * k)), y = H / 2 - Math.max(-H / 2 + 6, Math.min(H / 2 - 6, dy * k));
+    c.globalAlpha = p.alive ? 1 : 0.3; c.fillStyle = p.color;
+    c.beginPath(); c.arc(x, y, p.id === (S.me && S.me.id) ? W / 28 : W / 38, 0, 7); c.fill();
+    if (S.me && p.id === S.me.id) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+    c.globalAlpha = 1;
+  }
+}
+</script>
+</body>
+</html>
